@@ -42,5 +42,6 @@ public class EdgeWebDriverFactory implements WebDriverFactory {
     options.setExperimentalOption("excludeSwitches",
         Collections.singletonList("enable-automation"));
     options.setExperimentalOption("useAutomationExtension", false);
+    options.setAcceptInsecureCerts(true);
   }
 }

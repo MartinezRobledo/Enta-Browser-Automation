@@ -84,6 +84,21 @@ public class BrowserConnection implements CloseableSessionObject {
         }
     }
 
+    public BrowserConnection(String browserType, String profilePath, int remoteDebuggingPort, boolean createIfMissing, List<String> arguments) {
+        this.browserType = browserType;
+        this.profilePath = profilePath;
+        this.headless = false;
+        this.driverPath = null;
+        this.arguments = new ArrayList<>(arguments != null ? arguments : List.of("--remote-debugging-port=" + remoteDebuggingPort));
+        this.library = "";
+        this.remoteDebuggingPort = remoteDebuggingPort;
+
+        if (createIfMissing) {
+            initializeDriver(false);
+        } else {
+            initializeDriver(true);
+        }
+    }
 
     private static WebDriverFactory getWebDriverFactory(String browserType) {
     switch (browserType.toUpperCase()) {
@@ -104,34 +119,40 @@ public class BrowserConnection implements CloseableSessionObject {
       put(PreferenceKeys.AUTOFILL_CREDIT_CARD_ENABLED.getKey(), false);
       put(PreferenceKeys.EXIT_TYPE.getKey(), "Normal");
       put(PreferenceKeys.EXITED_CLEANLY.getKey(), true);
+
     }};
   }
 
-  private static List<String> prepareDriverArguments(boolean headless, String profilePath,
-      List<String> userArguments) {
-    List<String> defaultArguments = Arrays.stream(DriverArguments.values())
-        .map(DriverArguments::getArgument)
-        .collect(Collectors.toList());
+    private static List<String> prepareDriverArguments(boolean headless, String profilePath, List<String> userArguments) {
+        List<String> defaultArguments = Arrays.stream(DriverArguments.values())
+                .map(DriverArguments::getArgument)
+                .collect(Collectors.toList());
 
-    List<String> mergedArguments = new ArrayList<>(
-        userArguments != null ? userArguments : new ArrayList<>());
-    mergedArguments.addAll(defaultArguments.stream()
-        .filter(arg -> mergedArguments.stream().noneMatch(a -> a.startsWith(arg)))
-        .collect(Collectors.toList()));
+        // Inicia con userArguments (puede incluir cosas como --remote-debugging-port, --incognito, etc.)
+        List<String> mergedArguments = new ArrayList<>(userArguments != null ? userArguments : new ArrayList<>());
 
-    mergedArguments.removeIf(a -> a.equals(DriverArguments.HEADLESS.getArgument()) || a.startsWith(
-        DriverArguments.USER_DATA_DIR.getArgument()));
+        // Agrega los default si no están presentes
+        for (String arg : defaultArguments) {
+            if (mergedArguments.stream().noneMatch(a -> a.startsWith(arg))) {
+                mergedArguments.add(arg);
+            }
+        }
 
-    if (headless) {
-      mergedArguments.add(DriverArguments.HEADLESS.getArgument());
+        // Quitar argumentos duplicados y conflictivos
+        mergedArguments.removeIf(a -> a.equals(DriverArguments.HEADLESS.getArgument()) ||
+                a.startsWith(DriverArguments.USER_DATA_DIR.getArgument()));
+
+        if (headless) {
+            mergedArguments.add(DriverArguments.HEADLESS.getArgument());
+        }
+
+        if (profilePath != null && !profilePath.isEmpty()) {
+            mergedArguments.add(DriverArguments.USER_DATA_DIR.getArgument() + profilePath);
+        }
+
+        return mergedArguments.stream().distinct().collect(Collectors.toList());
     }
 
-    if (profilePath != null && !profilePath.isEmpty()) {
-      mergedArguments.add(DriverArguments.USER_DATA_DIR.getArgument() + profilePath);
-    }
-
-    return mergedArguments.stream().distinct().collect(Collectors.toList());
-  }
 
   public WebDriver getDriver() {
     return this.driver;
@@ -231,7 +252,6 @@ public class BrowserConnection implements CloseableSessionObject {
                 Map<String, Object> driverPreferences = prepareDriverPreferences();
                 WebDriverFactory factory = getWebDriverFactory(browserType);
                 driver = factory.createDriver(driverArguments, driverPreferences, driverPath);
-
                 if (driver == null) {
                     throw new BotCommandException("Unable to initialize the WebDriver.");
                 }
@@ -255,9 +275,10 @@ public class BrowserConnection implements CloseableSessionObject {
     IGNORE_CERTIFICATE_ERRORS("--ignore-certificate-errors"),
     DISABLE_BLINK_FEATURES("--disable-blink-features=AutomationControlled"),
     HEADLESS("--headless"),
-    USER_DATA_DIR("user-data-dir=");
+    USER_DATA_DIR("--user-data-dir="),
+    ALLOW_RUNNING_INSECURE_CONTENT("--allow-running-insecure-content");
 
-    private final String argument;
+        private final String argument;
 
     DriverArguments(String argument) {
       this.argument = argument;

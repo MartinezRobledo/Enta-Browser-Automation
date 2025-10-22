@@ -68,8 +68,26 @@ public class DoClick {
       @Idx(index = "7", type = AttributeType.IMAGE)
       @Pkg(label = "Preview")
       @Inject
-      Image sequenceImage
+      Image sequenceImage,
 
+      // 8) NUEVO: Checkbox (padre)
+      @Idx(index = "8", type = AttributeType.CHECKBOX)
+      @Pkg(
+              label = "Switch to iFrame",
+              description = "Check to switch into an iFrame (by ID/Name) before interacting",
+              default_value = "false",
+              default_value_type = DataType.BOOLEAN
+      )
+      Boolean switchToIFrame,
+
+      // 8.1) NUEVO: Hijo (solo visible si 8 = true)
+      @Idx(index = "8.1", type = AttributeType.TEXT)
+      @Pkg(
+              label = "iFrame ID/Name",
+              description = "ID o Name del iFrame al que se desea cambiar el contexto",
+              default_value_type = DataType.STRING
+      )
+      String iFrameIdOrName
   ) {
     try {
       if (session.isClosed()) {
@@ -77,6 +95,17 @@ public class DoClick {
       }
 
       WebDriver driver = session.getDriver();
+
+        // --- NUEVO: cambio de contexto a iFrame si corresponde ---
+        if (Boolean.TRUE.equals(switchToIFrame)) {
+            if (iFrameIdOrName == null || iFrameIdOrName.isBlank()) {
+                throw new BotCommandException("iFrame ID/Name is required when 'Switch to iFrame' is checked.");
+            }
+            driver.switchTo().defaultContent();
+            driver.switchTo().frame(iFrameIdOrName); // por id o name
+        }
+        // ---------------------------------------------------------
+
       WebElement element = BrowserUtils.waitForElementWithAttribute(driver, search, type, attribute,
           timeout.intValue());
       if (element == null) {

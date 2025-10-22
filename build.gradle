@@ -25,7 +25,7 @@ configure(allprojects) {
         testNgVersion = '7.9.0'
         loggerVersion = '2.20.0'
         jnaVersion = '5.3.1'
-        version '1.0.0'
+        version '1.0.1'
     }
     group "$groupName"
 
@@ -45,7 +45,7 @@ configure(allprojects) {
         artifactName = project.name
         group = "$groupName"
         author = "Adrián Martinez"
-        generatePackageWithDateTime = false
+        generatePackageWithDateTime = true
     }
 
     jar.dependsOn commandCodeGen
@@ -73,9 +73,11 @@ configure(allprojects) {
         testImplementation 'com.google.protobuf:protobuf-java:4.30.2'
 
         //https://mvnrepository.com/artifact/org.seleniumhq.selenium/selenium-java
-        implementation 'org.seleniumhq.selenium:selenium-support:4.33.0'
-        implementation 'org.seleniumhq.selenium:selenium-edge-driver:4.33.0'
-        implementation 'org.seleniumhq.selenium:selenium-chrome-driver:4.33.0'
+
+        implementation 'org.seleniumhq.selenium:selenium-support:4.35.0'
+        implementation 'org.seleniumhq.selenium:selenium-edge-driver:4.35.0'
+        implementation 'org.seleniumhq.selenium:selenium-chrome-driver:4.35.0'
+
         implementation 'org.jsoup:jsoup:1.20.1'
     }
 
