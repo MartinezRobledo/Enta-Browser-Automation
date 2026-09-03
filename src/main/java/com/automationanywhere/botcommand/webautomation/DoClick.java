@@ -5,6 +5,7 @@ import com.automationanywhere.botcommand.data.model.image.Image;
 import com.automationanywhere.botcommand.exception.BotCommandException;
 import com.automationanywhere.botcommand.utils.BrowserConnection;
 import com.automationanywhere.botcommand.utils.BrowserUtils;
+import com.automationanywhere.botcommand.utils.SwitchContext;
 import com.automationanywhere.commandsdk.annotations.*;
 import com.automationanywhere.commandsdk.annotations.rules.NotEmpty;
 import com.automationanywhere.commandsdk.annotations.rules.SelectModes;
@@ -87,7 +88,7 @@ public class DoClick {
               description = "ID o Name del iFrame al que se desea cambiar el contexto",
               default_value_type = DataType.STRING
       )
-      String iFrameIdOrName
+      String iFrame
   ) {
     try {
       if (session.isClosed()) {
@@ -96,15 +97,13 @@ public class DoClick {
 
       WebDriver driver = session.getDriver();
 
-        // --- NUEVO: cambio de contexto a iFrame si corresponde ---
         if (Boolean.TRUE.equals(switchToIFrame)) {
-            if (iFrameIdOrName == null || iFrameIdOrName.isBlank()) {
-                throw new BotCommandException("iFrame ID/Name is required when 'Switch to iFrame' is checked.");
-            }
-            driver.switchTo().defaultContent();
-            driver.switchTo().frame(iFrameIdOrName); // por id o name
+            SwitchContext.switchToIFrame(
+                    driver,
+                    iFrame,
+                    timeout.intValue()
+            );
         }
-        // ---------------------------------------------------------
 
       WebElement element = BrowserUtils.waitForElementWithAttribute(driver, search, type, attribute,
           timeout.intValue());

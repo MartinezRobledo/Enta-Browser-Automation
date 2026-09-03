@@ -120,6 +120,9 @@ public class BrowserConnection implements CloseableSessionObject {
       put(PreferenceKeys.EXIT_TYPE.getKey(), "Normal");
       put(PreferenceKeys.EXITED_CLEANLY.getKey(), true);
 
+      put("download.prompt_for_download", true);
+      put("download.directory_upgrade", true);
+
     }};
   }
 
